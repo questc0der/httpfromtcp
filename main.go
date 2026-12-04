@@ -9,6 +9,37 @@ import (
 	"os"
 )
 
+func getLinesChannel(f io.ReadCloser) <-chan string {
+	str := make(chan string)
+
+	go func() {
+
+		var currentLine string
+
+		for {
+			data := make([]byte, 8)
+			_, err := f.Read(data)
+			if err != nil {
+				if errors.Is(err, io.EOF) {
+					break
+				}
+				log.Fatalf("Error while reading: %s\n", err.Error())
+			}
+
+			if i := bytes.IndexByte(data, '\n'); i != -1 {
+				currentLine += string(data[:i])
+				data = data[i+1:]
+				str <- currentLine
+				currentLine = ""
+			}
+			currentLine += string(data)
+		}
+		str <- currentLine
+		close(str)
+	}()
+	return str
+}
+
 func main() {
 	file, err := os.Open("messages.txt")
 	if err != nil {
@@ -16,26 +47,9 @@ func main() {
 	}
 	defer file.Close()
 
-	var currentLine string
+	line := getLinesChannel(file)
 
-	for {
-
-		data := make([]byte, 8)
-		_, err := file.Read(data)
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				break
-			}
-			log.Fatalf("Error while reading: %s\n", err.Error())
-		}
-
-		if i := bytes.IndexByte(data, '\n'); i != -1 {
-			currentLine += string(data[:i])
-			data = data[i+1:]
-			fmt.Printf("read: %s\n", currentLine)
-			currentLine = ""
-		}
-		currentLine += string(data)
+	for i := range line {
+		fmt.Printf("read: %s\n", i)
 	}
-	fmt.Printf("read: %s\n", currentLine)
 }
