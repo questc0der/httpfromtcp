@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -17,11 +18,13 @@ func main() {
 	for {
 		data := make([]byte, 8)
 		_, err = file.Read(data)
-		if err == io.EOF {
-			break
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			log.Fatalf("Error while reading: %s\n", err.Error())
 		}
 		fmt.Fprintf(os.Stdout, "read: %s\n", data)
-
 	}
 
 }
