@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -15,16 +16,26 @@ func main() {
 	}
 	defer file.Close()
 
+	var currentLine string
+
 	for {
+
 		data := make([]byte, 8)
-		_, err = file.Read(data)
+		_, err := file.Read(data)
 		if err != nil {
 			if errors.Is(err, io.EOF) {
 				break
 			}
 			log.Fatalf("Error while reading: %s\n", err.Error())
 		}
-		fmt.Fprintf(os.Stdout, "read: %s\n", data)
-	}
 
+		if i := bytes.IndexByte(data, '\n'); i != -1 {
+			currentLine += string(data[:i])
+			data = data[i+1:]
+			fmt.Printf("read: %s\n", currentLine)
+			currentLine = ""
+		}
+		currentLine += string(data)
+	}
+	fmt.Printf("read: %s\n", currentLine)
 }
