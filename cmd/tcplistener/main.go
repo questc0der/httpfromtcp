@@ -35,7 +35,7 @@ func getLinesChannel(f io.ReadCloser) <-chan string {
 			}
 			currentLine += string(data)
 		}
-		// str <- currentLine
+		str <- currentLine
 	}()
 	return str
 }
@@ -58,7 +58,7 @@ func main() {
 		line := getLinesChannel(conn)
 
 		for i := range line {
-			fmt.Printf("read: %s\n", i)
+			fmt.Printf("%s\n", i)
 		}
 		fmt.Println("Connection to ", conn.RemoteAddr(), "closed")
 	}
