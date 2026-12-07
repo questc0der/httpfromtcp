@@ -6,14 +6,15 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"os"
+	"net"
 )
 
 func getLinesChannel(f io.ReadCloser) <-chan string {
 	str := make(chan string)
 
 	go func() {
-
+		defer f.Close()
+		defer close(str)
 		var currentLine string
 
 		for {
@@ -34,22 +35,31 @@ func getLinesChannel(f io.ReadCloser) <-chan string {
 			}
 			currentLine += string(data)
 		}
-		str <- currentLine
-		close(str)
+		// str <- currentLine
 	}()
 	return str
 }
 
 func main() {
-	file, err := os.Open("messages.txt")
+	ln, err := net.Listen("tcp", ":42069")
 	if err != nil {
-		log.Fatalf("could not open the messages.txt: %s\n", err)
+		log.Fatal(err)
 	}
-	defer file.Close()
+	defer ln.Close()
 
-	line := getLinesChannel(file)
+	for {
+		conn, err := ln.Accept()
 
-	for i := range line {
-		fmt.Printf("read: %s\n", i)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("Connection accpeted from", conn.RemoteAddr())
+
+		line := getLinesChannel(conn)
+
+		for i := range line {
+			fmt.Printf("read: %s\n", i)
+		}
+		fmt.Println("Connection to ", conn.RemoteAddr(), "closed")
 	}
 }
